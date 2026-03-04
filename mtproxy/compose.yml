@@ -13,9 +13,8 @@ services:
     platform: linux/amd64
     restart: unless-stopped
     init: true
+    network_mode: host
     env_file:
       - .env
-    ports:
-      - "${MTP_PORT}:${MTP_PORT}/tcp"
     volumes:
       - mtproxy-data:/var/lib/mtproxy

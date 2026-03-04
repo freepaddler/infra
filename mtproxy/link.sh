@@ -29,10 +29,13 @@ if [ -z "$secret_line" ]; then
 fi
 
 case "$secret_line" in
-    \"*\") secret_line=${secret_line#\"}; secret_line=${secret_line%\"} ;;
+    \"*\") secret=${secret_line#\"}; secret=${secret%\"} ;;
+    *) secret=$secret_line ;;
 esac
 
-for secret in $secret_line; do
-    printf 'tg://proxy?server=%s&port=%s&secret=%s\n' "$hostname" "$port" "$secret"
-    printf 'https://t.me/proxy?server=%s&port=%s&secret=%s\n' "$hostname" "$port" "$secret"
-done
+if [ -z "$secret" ]; then
+    echo "No proxy secret found in $env_file" >&2
+    exit 1
+fi
+
+printf 'tg://proxy?server=%s&port=%s&secret=%s\n' "$hostname" "$port" "$secret"

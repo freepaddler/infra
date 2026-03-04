@@ -73,22 +73,12 @@ fi
 
 chmod 0644 "$PROXY_SECRET_FILE" "$PROXY_CONFIG_FILE"
 
-proxy_secret="${SECRET%% *}"
-ad_tag="${AD_TAG:-}"
-if [ -z "$ad_tag" ] && [ "$proxy_secret" != "$SECRET" ]; then
-    ad_tag="${SECRET#* }"
-fi
-
 set -- /usr/local/bin/mtproto-proxy \
     -u "$USER_NAME" \
     -p "$STATS_PORT" \
     -H "$MTP_PORT" \
-    -S "$proxy_secret" \
+    -S "$SECRET" \
     --aes-pwd "$PROXY_SECRET_FILE" "$PROXY_CONFIG_FILE"
-
-if [ -n "$ad_tag" ] && [ "$ad_tag" != "$proxy_secret" ]; then
-    set -- "$@" -P "$ad_tag"
-fi
 
 "$@" &
 proxy_pid="$!"

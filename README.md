@@ -2,9 +2,10 @@
 
 Ready-to-use third-party infrastructure solutions collected in one repository.
 
-Clone only `mtproxy`:
+Available services:
 
 ```bash
+# Telegram proxy
 curl -fsSL https://raw.githubusercontent.com/freepaddler/infra/main/clone.sh | sh -s -- https://github.com/freepaddler/infra.git mtproxy
 ```
 

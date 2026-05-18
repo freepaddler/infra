@@ -1,0 +1,17 @@
+{
+  "userland-proxy": false,
+  "bip": "172.27.16.1/20",
+  "default-address-pools": [
+    {
+      "base": "172.27.64.0/18",
+      "size": 24
+    }
+  ],
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "20m",
+    "max-file": "5",
+    "compress": "false"
+  }
+}
+

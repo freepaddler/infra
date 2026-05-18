@@ -1,0 +1,22 @@
+KEYMAPOPTS=none
+HOSTNAMEOPTS=alpine
+
+INTERFACESOPTS="auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet dhcp
+hostname alpine
+"
+
+TIMEZONEOPTS="UTC"
+PROXYOPTS=none
+APKREPOSOPTS="-1 -c"
+
+USEROPTS="-a -u -g audio,input,video,netdev vagrant"
+
+SSHDOPTS=openssh
+NTPOPTS=none
+DISKOPTS="-m sys /dev/nvme0n1"
+LBUOPTS=none
+APKCACHEOPTS=none

@@ -1,0 +1,140 @@
+def gui?
+  !ENV.fetch('GUI', '').empty?
+end
+
+VAGRANT_COMMAND = ARGV[0]
+
+Vagrant.configure("2") do |config|
+
+    # global vars
+	timezone = "Europe/Moscow"
+    os_dir = File.expand_path(ENV.fetch("OS_RECIPES_DIR", "~/dev/ops/os"))
+
+    if VAGRANT_COMMAND == "ssh"
+        config.ssh.username = "chu"
+    end
+
+	# vmware
+	config.vm.provider "vmware_desktop" do |v|
+        v.ssh_info_public = true
+        v.allowlist_verified = true
+    end
+
+    # https://github.com/devopsgroup-io/vagrant-hostmanager
+    config.hostmanager.enabled = true
+    config.hostmanager.manage_host = true
+    config.hostmanager.manage_guest = true
+    config.hostmanager.ignore_private_ip = true
+    config.hostmanager.include_offline = true
+
+    config.vm.provision :shell, inline: 'echo $HOSTNAME is up'
+
+    # debian-min
+    config.vm.define "debian-min" do |h|
+      h.vm.box = "freepaddler/debian-min"
+      h.vm.box_version = "13"
+      #h.vm.box = "debian-min_13.5.0"
+      h.vm.hostname = "debian-min"
+      h.ssh.username = "vagrant"
+      h.vm.provider "vmware_desktop" do |v|
+        v.memory = 512
+        v.cpus = 2
+        v.gui = gui?
+      end
+      h.vm.synced_folder ".", "/vagrant", mount_options: ["umask=002"]
+      h.vm.provision "timezone", type: "shell", run: "once",
+        inline: "timedatectl set-timezone #{timezone}"
+      end
+
+    # debian
+    config.vm.define "debian" do |h|
+      h.vm.box = "freepaddler/debian"
+      h.vm.box_version = "13"
+      #h.vm.box = "debian_13.5.0"
+      h.vm.hostname = "debian"
+      h.vm.provider "vmware_desktop" do |v|
+        v.memory = 512
+        v.cpus = 2
+        v.gui = gui?
+      end
+      h.vm.synced_folder ".", "/vagrant", mount_options: ["umask=002"]
+      h.vm.provision "timezone", type: "shell", run: "once",
+        inline: "timedatectl set-timezone #{timezone}"
+      h.vm.provision "sshd-disable-root", type: "shell", run: "once", path: "#{os_dir}/sshd-disable-root.sh"
+      h.vm.provision "net-tools", type: "shell", run: "once", path: "#{os_dir}/debian/net-tools_pkg.sh"
+      h.vm.provision "upgrade-minor", type: "shell", run: "once", path: "#{os_dir}/debian/upgrade-minor.sh"
+      h.vm.provision "docker-config", type: "file", source: "#{os_dir}/docker-daemon.json", destination: "/tmp/docker-daemon.json"
+      h.vm.provision "docker-config-install", type: "shell", run: "once",
+        inline: "install -D -m 0644 /tmp/docker-daemon.json /etc/docker/daemon.json"
+      h.vm.provision "docker", type: "shell", run: "once", path: "#{os_dir}/debian/docker.sh"
+    end
+
+    # alpine
+    config.vm.define "alpine" do |h|
+        #h.vm.box = "freepaddler/alpine"
+        #h.vm.box_version = "3.23"
+        h.vm.box = "alpine_3.23"
+        h.vm.hostname = "alpine"
+        h.vm.provider "vmware_desktop" do |v|
+            v.memory = 512
+            v.cpus = 2
+            v.gui = gui?
+        end
+        h.vm.synced_folder ".", "/vagrant", mount_options: ["umask=002"]
+        h.vm.provision "timezone", type: "shell", run: "once",
+            inline: "setup-timezone #{timezone}"
+        h.vm.provision "upgrade", type: "shell", run: "once", privileged: true,
+            inline: "apk update && apk upgrade --available"
+        h.vm.provision "net-tools", type: "shell", run: "once", privileged: true, 
+            path: "#{os_dir}/alpine/net-tools_pkg.sh"
+        h.vm.provision "docker-config", type: "file", 
+            source: "#{os_dir}/docker-daemon.json", destination: "/tmp/docker-daemon.json"
+        h.vm.provision "docker-config-install", type: "shell", run: "once", privileged: true,
+            inline: "install -D -m 0644 /tmp/docker-daemon.json /etc/docker/daemon.json"
+        h.vm.provision "docker", type: "shell", run: "once", privileged: true, 
+            path: "#{os_dir}/alpine/docker.sh"
+        #h.vm.provision "latest-stable", type: "shell", run: "once", privileged: true, path: "#{os_dir}/alpine/latest-stable.sh"
+        #h.vm.provision "secure", type: "shell", run: "once", privileged: true, path: "#{os_dir}/alpine/secure.sh"
+    end
+
+    # centos
+    config.vm.define "centos" do |h|
+        h.vm.box = "freepaddler/centos9"
+        h.vm.hostname = "centos"
+        h.vm.provider "vmware_desktop" do |v|
+            v.memory = 512
+            v.cpus = 2
+            v.gui = gui?
+        end
+        h.vm.synced_folder ".", "/vagrant", mount_options: ["umask=002"]
+        h.vm.provision "timezone", type: "shell", run: "once",
+            inline: "timedatectl set-timezone #{timezone}"
+    end
+
+    # freebsd
+    config.vm.define "freebsd" do |h|
+        h.vm.box = "freepaddler/freebsd"
+        h.vm.hostname = "freebsd"
+        h.vm.provider "vmware_desktop" do |v|
+            v.memory = 512
+            v.cpus = 2
+            v.gui = gui?
+            v.vmx["sharedfolder.maxnum"] = "1"
+            v.vmx["sharedfolder0.present"] = "TRUE"
+            v.vmx["sharedfolder0.enabled"] = "TRUE"
+            v.vmx["sharedfolder0.readAccess"] = "TRUE"
+            v.vmx["sharedfolder0.writeAccess"] = "TRUE"
+            # __dir__ = Vagrantfile dir
+            v.vmx["sharedfolder0.hostPath"] = "#{__dir__}"
+            v.vmx["sharedfolder0.guestName"] = "vagrant"
+        end
+        # define, but disable to avoid warnings
+        h.vm.synced_folder ".", "/vagrant", disabled: "true"
+        h.vm.provision "timezone", type: "shell", run: "once",
+            inline: <<-SHELL
+                cp "/usr/share/zoneinfo/#{timezone}" /etc/localtime
+                sysrc timezone="#{timezone}"
+            SHELL
+    end
+
+end

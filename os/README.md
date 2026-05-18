@@ -23,6 +23,57 @@ Publish a tested build:
 ./packer-push.sh build/debian_13_vmware_arm64.box
 ```
 
+## Vagrantfile example
+
+```ruby
+VAGRANT_COMMAND = ARGV[0]
+
+Vagrant.configure("2") do |config|
+	if VAGRANT_COMMAND == "ssh"
+		config.ssh.username = "chu"
+	end
+
+	# alpine
+	config.ssh.shell = "/bin/sh"
+	config.ssh.sudo_command = "doas %c"
+
+	# vmware
+	config.vm.provider "vmware_desktop" do |v|
+        v.ssh_info_public = true
+        v.allowlist_verified = true
+    end
+
+    # https://github.com/devopsgroup-io/vagrant-hostmanager
+    config.hostmanager.enabled = true
+    config.hostmanager.manage_host = true
+    config.hostmanager.manage_guest = true
+    config.hostmanager.ignore_private_ip = true
+    config.hostmanager.include_offline = true
+
+    config.vm.define "host" do |host|
+        host.vm.box = "alpine:3.18.4"
+        host.vm.hostname = "host1"
+        #host.vm.network :public_network, ip: "172.28.70.31"
+        host.vm.synced_folder "srv/", "/srv"
+        host.vm.provider "vmware_desktop" do |v|
+          v.memory = 2048
+          v.cpus = 2
+        end
+    end
+
+    (1..2).each do |i|
+        config.vm.define "otherhost-#{i}" do |oh|
+            oh.vm.box = "alpine:3.18.4"
+            oh.vm.hostname = "otherhost#{i}"
+            #oh.vm.network :public_network, ip: "172.28.70.33"
+            #ohvm.network :private_network, ip: "192.168.70.33"
+            oh.vm.provision "shell", inline: "echo hello from node #{i-1}"
+        end
+    end
+
+end
+```
+
 ## Manual
 
 Use `vagrant-gui` to manage a VM from the VMware Fusion interface:

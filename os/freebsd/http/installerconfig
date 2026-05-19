@@ -1,0 +1,33 @@
+echo 'nameserver 1.1.1.1' > /etc/resolv.conf
+
+PARTITIONS=DEFAULT
+DISTRIBUTIONS="kernel.txz base.txz"
+if [ `uname -m` = "amd64" ]; then
+  DISTRIBUTIONS="${DISTRIBUTIONS} lib32.txz"
+fi
+
+#!/bin/sh
+tzsetup -s UTC
+
+sysrc hostname="freebsd"
+sysrc sshd_enable="YES"
+sysrc sendmail_enable="NONE"
+sysrc clear_tmp_enable="YES"
+sysrc dumpdev="NO"
+sysrc ifconfig_DEFAULT="DHCP"
+
+echo "toor" | pw usermod root -h 0
+
+env ASSUME_ALWAYS_YES=yes pkg bootstrap
+pkg install -y sudo bash
+
+pw useradd vagrant -m -G wheel -s /usr/local/bin/bash 
+echo "vagrant" | pw usermod vagrant -h 0
+
+echo 'vagrant ALL=(ALL:ALL) NOPASSWD: ALL' > /usr/local/etc/sudoers.d/vagrant
+chmod 440 /usr/local/etc/sudoers.d/vagrant
+
+echo '%wheel ALL=(ALL:ALL) NOPASSWD: ALL' > /usr/local/etc/sudoers.d/wheel
+chmod 440 /usr/local/etc/sudoers.d/wheel
+
+reboot

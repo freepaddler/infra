@@ -1,0 +1,21 @@
+---
+volumes:
+  data:
+
+services:
+  mtproxy:
+    build:
+      context: .
+      platforms:
+        - linux/amd64
+    image: mtproxy:latest
+    restart: unless-stopped
+    ports:
+      - "8887:443"
+      - "28887:2398"
+    environment:
+      SECRET: "00000000000000000000000000000000"
+      PUBLIC_IP: 10.10.10.10
+      RESTART_INTERVAL: 60
+    volumes:
+      - data

@@ -100,20 +100,33 @@ Vagrant.configure("2") do |config|
     # centos
     config.vm.define "centos" do |h|
         h.vm.box = "freepaddler/centos9"
+        h.vm.box_version = "2026.05"
+        #h.vm.box = "centos9_2026.05"
         h.vm.hostname = "centos"
-        h.vm.provider "vmware_desktop" do |v|
-            v.memory = 512
-            v.cpus = 2
+          h.vm.provider "vmware_desktop" do |v|
+              v.memory = 512
+              v.cpus = 2
             v.gui = gui?
         end
         h.vm.synced_folder ".", "/vagrant", mount_options: ["umask=002"]
         h.vm.provision "timezone", type: "shell", run: "once",
             inline: "timedatectl set-timezone #{timezone}"
+        h.vm.provision "docker-config", type: "file", 
+            source: "#{os_dir}/docker-daemon.json", destination: "/tmp/docker-daemon.json"
+        h.vm.provision "docker-config-install", type: "shell", run: "once", privileged: true,
+            inline: "install -D -m 0644 /tmp/docker-daemon.json /etc/docker/daemon.json"
+        h.vm.provision "docker", type: "shell", run: "once", privileged: true, 
+            path: "#{os_dir}/rhel/docker.sh"
+        h.vm.provision "net-tools", type: "shell", run: "once", privileged: true, 
+            path: "#{os_dir}/rhel/net-tools_pkg.sh"
+        #h.vm.provision "upgrade", type: "shell", run: "once", privileged: true,  path: "#{os_dir}/rhel/update-rolling.sh"
     end
 
     # freebsd
     config.vm.define "freebsd" do |h|
         h.vm.box = "freepaddler/freebsd"
+        h.vm.box_version = "15"
+        #h.vm.box = "freebsd_15"
         h.vm.hostname = "freebsd"
         h.vm.provider "vmware_desktop" do |v|
             v.memory = 512
